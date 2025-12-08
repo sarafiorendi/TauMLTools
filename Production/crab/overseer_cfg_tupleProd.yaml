@@ -1,39 +1,44 @@
 cmsswPython: RunKit/cmsRunWrapper.py
 params:
-  cmsRunCfg: Production.py
-  copyInputsToLocal: true
-  writePSet: false
+  outputs:
+    - file: nano.root
+      crabOutput: 'T3_US_FNALLPC:/store/user/lpcdisptau/displacedTaus/tauML/Run3_2022EE/v1'
+      finalOutput: 'T3_US_FNALLPC:/store/user/lpcdisptau/displacedTaus/tauML/summary/Run3_2022EE/v1'
+  maxEvents: -1
 splitting: FileBased
 unitsPerJob: 8
 scriptExe: RunKit/crabJob.sh
-outputFiles:
-  - nano.root
 filesToTransfer:
   - RunKit/crabJob.sh
   - RunKit/crabJob.py
   - RunKit/crabJob_cmsRun.py
-  - RunKit/sh_tools.py
+#   - RunKit/crabJob_nanoProd.py
+  - RunKit/run_tools.py
+  - RunKit/grid_tools.py
+#   - RunKit/sh_tools.py
   - Production/python/Production.py
   - Production/python/sampleConfig.py
   - Production/python/readFileList.py
-site: T2_CH_CERN
-crabOutput: /store/group/phys_tau/test_24Apr/DeepTau_v2p5_UL18_prod
-finalOutput: /eos/cms/store/group/phys_tau/test_24Apr/DeepTau_v2p5_UL18
-localCrabOutput: /eos/cms//store/group/phys_tau/test_24Apr/DeepTau_v2p5_UL18_prod
 maxMemory: 2500
 numCores: 1
 inputDBS: global
 allowNonValid: False
+autoIgnoreCorrupt: True
 dryrun: False
 maxRecoveryCount: 3
 updateInterval: 60
+maxNumberOfActiveCrabTasks: 100
 localProcessing:
   lawTask: ProdTask
   workflow: htcondor
   bootstrap: bootstrap.sh
-#  requirements: ( (OpSysAndVer =?= "CentOS7") || (OpSysAndVer =?= "CentOS8") )
+  nCPU: 2
+  maxRuntime: 24.0
+  maxParallelJobs: 1000
+  requirements: TARGET.OpSysAndVer =?= "AlmaLinux9"
 targetOutputFileSize: 2048
 renewKerberosTicket: True
+htmlReport: 'T3_CH_CERNBOX:/store/user/fiorendi/www/displaced_taus/tauML/summary/report_Run3_2022EE_v2'
 whitelistFinalRecovery:
   - T1_DE_KIT
   - T2_CH_CERN
