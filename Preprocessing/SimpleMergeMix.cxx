@@ -149,13 +149,13 @@ public:
 
       const auto all_entries = LoadEntries(args.cfg());
 
-      if(verbose) {
+//       if(verbose) {
         for (auto dsc: all_entries) {
           std::cout << "entry group -> " << dsc.name;
           std::cout << " files number: " << dsc.data_files.size() << "\n";
           for (auto file: dsc.data_files) std::cout << file << std::endl;
         }
-      }
+//       }
       global_entry = all_entries;
     }
 
@@ -181,7 +181,9 @@ public:
             const auto& tau = processor.GetNextTau();
             n_processed++;
             (*output_tuple)() = tau;
+//             std::cout << "next is filling ntuples" <<std::endl;
             output_tuple->Fill();
+//             std::cout << "filled ntuples" <<std::endl;
             if(n_processed % 10000 == 0) {
                 std::cout << n_processed << " is selected" << std::endl;
             }
@@ -197,6 +199,7 @@ public:
             //     output_tuple = std::make_shared<TauTuple>("taus", output_file.get(), false);
             // }
         }
+        std::cout << " now writing" << std::endl;
         output_tuple->Write();
         output_tuple.reset();
         std::cout << "DataSet has been successfully created." << std::endl;

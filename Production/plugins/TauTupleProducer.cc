@@ -289,16 +289,16 @@ private:
             FillGenJet(tauJet.genJet, genJetFlavourInfos);
 
             FillTau(tauJet.tau, "tau_");
-            FillTau(tauJet.boostedTau, "boostedTau_");
+// //             FillTau(tauJet.boostedTau, "boostedTau_");
             FillJet(tauJet.jet, "jet_");
-            FillJet(tauJet.fatJet, "fatJet_");
-
+// //             FillJet(tauJet.fatJet, "fatJet_");
+// 
             FillPFCandidates(tauJet.cands, "pfCand_");
             FillPFCandidates(tauJet.lostTracks, "lostTrack_");
             FillElectrons(tauJet.electrons);
-            FillPhotons(tauJet.photons);
+// //             FillPhotons(tauJet.photons);
             FillMuons(tauJet.muons, PV);
-            FillIsoTracks(tauJet.isoTracks);
+// //             FillIsoTracks(tauJet.isoTracks);
             FillSV(tauJet.secondVertices, tauJet.cands);
 
             tauTuple.Fill();
@@ -570,13 +570,13 @@ private:
             push_back("index", cand_desc.index);
             push_back("tauSignal", int(cand_desc.tauSignal));
             push_back("tauLeadChargedHadrCand", int(cand_desc.tauLeadChargedHadrCand));
-            push_back("tauIso", int(cand_desc.tauIso));
-            push_back("boostedTauSignal", int(cand_desc.boostedTauSignal));
-            push_back("boostedTauLeadChargedHadrCand", int(cand_desc.boostedTauLeadChargedHadrCand));
-            push_back("boostedTauIso", int(cand_desc.boostedTauIso));
+//             push_back("tauIso", int(cand_desc.tauIso));
+//             push_back("boostedTauSignal", int(cand_desc.boostedTauSignal));
+//             push_back("boostedTauLeadChargedHadrCand", int(cand_desc.boostedTauLeadChargedHadrCand));
+//             push_back("boostedTauIso", int(cand_desc.boostedTauIso));
             push_back("jetDaughter", int(cand_desc.jetDaughter));
-            push_back("fatJetDaughter", int(cand_desc.fatJetDaughter));
-            push_back("subJetDaughter", cand_desc.subJetDaughter);
+//             push_back("fatJetDaughter", int(cand_desc.fatJetDaughter));
+//             push_back("subJetDaughter", cand_desc.subJetDaughter);
 
             push_back("pt", static_cast<float>(cand->polarP4().pt()));
             push_back("eta", static_cast<float>(cand->polarP4().eta()));
@@ -595,13 +595,13 @@ private:
             push_back("nPixelLayers", cand->pixelLayersWithMeasurement());
             push_back("nStripLayers", cand->stripLayersWithMeasurement());
 
-            push_back("vertex_x", static_cast<float>(cand->vertex().x()));
-            push_back("vertex_y", static_cast<float>(cand->vertex().y()));
-            push_back("vertex_z", static_cast<float>(cand->vertex().z()));
-            push_back("vertex_t", static_cast<float>(cand->vertexRef()->t()));
-
-            push_back("time", cand->time());
-            push_back("timeError", cand->timeError());
+//             push_back("vertex_x", static_cast<float>(cand->vertex().x()));
+//             push_back("vertex_y", static_cast<float>(cand->vertex().y()));
+//             push_back("vertex_z", static_cast<float>(cand->vertex().z()));
+//             push_back("vertex_t", static_cast<float>(cand->vertexRef()->t()));
+// 
+//             push_back("time", cand->time());
+//             push_back("timeError", cand->timeError());
 
             const bool hasTrackDetails = cand->hasTrackDetails();
             push_back("hasTrackDetails", int(hasTrackDetails));
@@ -609,11 +609,11 @@ private:
             push_back("dxy_error", hasTrackDetails ? cand->dxyError() : default_value);
             push_back("dz", cand->dz());
             push_back("dz_error", hasTrackDetails ? cand->dzError() : default_value);
-            push_back("track_pt", static_cast<float>(cand->ptTrk()));
-            push_back("track_eta", cand->etaAtVtx());
-            push_back("track_phi", cand->phiAtVtx());
-            push_back("track_chi2", hasTrackDetails ? static_cast<float>(cand->bestTrack()->chi2()) : default_value);
-            push_back("track_ndof", hasTrackDetails ? static_cast<float>(cand->bestTrack()->ndof()) : default_value);
+//             push_back("track_pt", static_cast<float>(cand->ptTrk()));
+//             push_back("track_eta", cand->etaAtVtx());
+//             push_back("track_phi", cand->phiAtVtx());
+//             push_back("track_chi2", hasTrackDetails ? static_cast<float>(cand->bestTrack()->chi2()) : default_value);
+//             push_back("track_ndof", hasTrackDetails ? static_cast<float>(cand->bestTrack()->ndof()) : default_value);
 
             push_back("caloFraction", cand->caloFraction());
             push_back("hcalFraction", cand->hcalFraction());
@@ -708,52 +708,52 @@ private:
             tauTuple().ele_full5x5_e2x5Bottom.push_back(hasShapeVars ? ele->full5x5_e2x5Bottom() : default_value);
 
             // Only phase2 electrons with !ele->isEB() obtain a value != default_{int_,}value via hasUserFloat() decision
-            const auto fillUserFloat = [&ele](std::vector<float>& output, const std::string& name) {
-                output.push_back(ele->hasUserFloat(name) ? ele->userFloat(name) : default_value);
-            };
+//             const auto fillUserFloat = [&ele](std::vector<float>& output, const std::string& name) {
+//                 output.push_back(ele->hasUserFloat(name) ? ele->userFloat(name) : default_value);
+//             };
+// 
+//             const auto fillUserInt = [&ele](std::vector<int>& output, const std::string& name) {
+//                 output.push_back(ele->hasUserFloat(name) ? static_cast<int>(ele->userFloat(name)) : default_int_value);
+//             };
 
-            const auto fillUserInt = [&ele](std::vector<int>& output, const std::string& name) {
-                output.push_back(ele->hasUserFloat(name) ? static_cast<int>(ele->userFloat(name)) : default_int_value);
-            };
-
-            fillUserFloat(tauTuple().ele_hgcal_sigmaUU, "hgcElectronID:sigmaUU");
-            fillUserFloat(tauTuple().ele_hgcal_sigmaVV, "hgcElectronID:sigmaVV");
-            fillUserFloat(tauTuple().ele_hgcal_sigmaEE, "hgcElectronID:sigmaEE");
-            fillUserFloat(tauTuple().ele_hgcal_sigmaPP, "hgcElectronID:sigmaPP");
-            fillUserInt(tauTuple().ele_hgcal_nLayers, "hgcElectronID:nLayers");
-            fillUserInt(tauTuple().ele_hgcal_firstLayer, "hgcElectronID:firstLayer");
-            fillUserInt(tauTuple().ele_hgcal_lastLayer, "hgcElectronID:lastLayer");
-            fillUserInt(tauTuple().ele_hgcal_layerEfrac10, "hgcElectronID:layerEfrac10");
-            fillUserInt(tauTuple().ele_hgcal_layerEfrac90, "hgcElectronID:layerEfrac90");
-            fillUserFloat(tauTuple().ele_hgcal_e4oEtot, "hgcElectronID:e4oEtot");
-            fillUserFloat(tauTuple().ele_hgcal_ecEnergy, "hgcElectronID:ecEnergy");
-            fillUserFloat(tauTuple().ele_hgcal_ecEnergyEE, "hgcElectronID:ecEnergyEE");
-            fillUserFloat(tauTuple().ele_hgcal_ecEnergyBH, "hgcElectronID:ecEnergyBH");
-            fillUserFloat(tauTuple().ele_hgcal_ecEnergyFH, "hgcElectronID:ecEnergyFH");
-            fillUserFloat(tauTuple().ele_hgcal_ecEt, "hgcElectronID:ecEt");
-            fillUserFloat(tauTuple().ele_hgcal_ecOrigEnergy, "hgcElectronID:ecOrigEnergy");
-            fillUserFloat(tauTuple().ele_hgcal_ecOrigEt, "hgcElectronID:ecOrigEt");
-            fillUserFloat(tauTuple().ele_hgcal_caloIsoRing0, "hgcElectronID:caloIsoRing0");
-            fillUserFloat(tauTuple().ele_hgcal_caloIsoRing1, "hgcElectronID:caloIsoRing1");
-            fillUserFloat(tauTuple().ele_hgcal_caloIsoRing2, "hgcElectronID:caloIsoRing2");
-            fillUserFloat(tauTuple().ele_hgcal_caloIsoRing3, "hgcElectronID:caloIsoRing3");
-            fillUserFloat(tauTuple().ele_hgcal_caloIsoRing4, "hgcElectronID:caloIsoRing4");
-            fillUserFloat(tauTuple().ele_hgcal_depthCompatibility, "hgcElectronID:depthCompatibility");
-            fillUserFloat(tauTuple().ele_hgcal_expectedDepth, "hgcElectronID:expectedDepth");
-            fillUserFloat(tauTuple().ele_hgcal_expectedSigma, "hgcElectronID:expectedSigma");
-            fillUserFloat(tauTuple().ele_hgcal_measuredDepth, "hgcElectronID:measuredDepth");
-            fillUserFloat(tauTuple().ele_hgcal_pcaAxisX, "hgcElectronID:pcaAxisX");
-            fillUserFloat(tauTuple().ele_hgcal_pcaAxisY, "hgcElectronID:pcaAxisY");
-            fillUserFloat(tauTuple().ele_hgcal_pcaAxisZ, "hgcElectronID:pcaAxisZ");
-            fillUserFloat(tauTuple().ele_hgcal_pcaPositionX, "hgcElectronID:pcaPositionX");
-            fillUserFloat(tauTuple().ele_hgcal_pcaPositionY, "hgcElectronID:pcaPositionY");
-            fillUserFloat(tauTuple().ele_hgcal_pcaPositionZ, "hgcElectronID:pcaPositionZ");
-            fillUserFloat(tauTuple().ele_hgcal_pcaEig1, "hgcElectronID:pcaEig1");
-            fillUserFloat(tauTuple().ele_hgcal_pcaEig2, "hgcElectronID:pcaEig2");
-            fillUserFloat(tauTuple().ele_hgcal_pcaEig3, "hgcElectronID:pcaEig3");
-            fillUserFloat(tauTuple().ele_hgcal_pcaSig1, "hgcElectronID:pcaSig1");
-            fillUserFloat(tauTuple().ele_hgcal_pcaSig2, "hgcElectronID:pcaSig2");
-            fillUserFloat(tauTuple().ele_hgcal_pcaSig3, "hgcElectronID:pcaSig3");
+//             fillUserFloat(tauTuple().ele_hgcal_sigmaUU, "hgcElectronID:sigmaUU");
+//             fillUserFloat(tauTuple().ele_hgcal_sigmaVV, "hgcElectronID:sigmaVV");
+//             fillUserFloat(tauTuple().ele_hgcal_sigmaEE, "hgcElectronID:sigmaEE");
+//             fillUserFloat(tauTuple().ele_hgcal_sigmaPP, "hgcElectronID:sigmaPP");
+//             fillUserInt(tauTuple().ele_hgcal_nLayers, "hgcElectronID:nLayers");
+//             fillUserInt(tauTuple().ele_hgcal_firstLayer, "hgcElectronID:firstLayer");
+//             fillUserInt(tauTuple().ele_hgcal_lastLayer, "hgcElectronID:lastLayer");
+//             fillUserInt(tauTuple().ele_hgcal_layerEfrac10, "hgcElectronID:layerEfrac10");
+//             fillUserInt(tauTuple().ele_hgcal_layerEfrac90, "hgcElectronID:layerEfrac90");
+//             fillUserFloat(tauTuple().ele_hgcal_e4oEtot, "hgcElectronID:e4oEtot");
+//             fillUserFloat(tauTuple().ele_hgcal_ecEnergy, "hgcElectronID:ecEnergy");
+//             fillUserFloat(tauTuple().ele_hgcal_ecEnergyEE, "hgcElectronID:ecEnergyEE");
+//             fillUserFloat(tauTuple().ele_hgcal_ecEnergyBH, "hgcElectronID:ecEnergyBH");
+//             fillUserFloat(tauTuple().ele_hgcal_ecEnergyFH, "hgcElectronID:ecEnergyFH");
+//             fillUserFloat(tauTuple().ele_hgcal_ecEt, "hgcElectronID:ecEt");
+//             fillUserFloat(tauTuple().ele_hgcal_ecOrigEnergy, "hgcElectronID:ecOrigEnergy");
+//             fillUserFloat(tauTuple().ele_hgcal_ecOrigEt, "hgcElectronID:ecOrigEt");
+//             fillUserFloat(tauTuple().ele_hgcal_caloIsoRing0, "hgcElectronID:caloIsoRing0");
+//             fillUserFloat(tauTuple().ele_hgcal_caloIsoRing1, "hgcElectronID:caloIsoRing1");
+//             fillUserFloat(tauTuple().ele_hgcal_caloIsoRing2, "hgcElectronID:caloIsoRing2");
+//             fillUserFloat(tauTuple().ele_hgcal_caloIsoRing3, "hgcElectronID:caloIsoRing3");
+//             fillUserFloat(tauTuple().ele_hgcal_caloIsoRing4, "hgcElectronID:caloIsoRing4");
+//             fillUserFloat(tauTuple().ele_hgcal_depthCompatibility, "hgcElectronID:depthCompatibility");
+//             fillUserFloat(tauTuple().ele_hgcal_expectedDepth, "hgcElectronID:expectedDepth");
+//             fillUserFloat(tauTuple().ele_hgcal_expectedSigma, "hgcElectronID:expectedSigma");
+//             fillUserFloat(tauTuple().ele_hgcal_measuredDepth, "hgcElectronID:measuredDepth");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaAxisX, "hgcElectronID:pcaAxisX");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaAxisY, "hgcElectronID:pcaAxisY");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaAxisZ, "hgcElectronID:pcaAxisZ");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaPositionX, "hgcElectronID:pcaPositionX");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaPositionY, "hgcElectronID:pcaPositionY");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaPositionZ, "hgcElectronID:pcaPositionZ");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaEig1, "hgcElectronID:pcaEig1");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaEig2, "hgcElectronID:pcaEig2");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaEig3, "hgcElectronID:pcaEig3");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaSig1, "hgcElectronID:pcaSig1");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaSig2, "hgcElectronID:pcaSig2");
+//             fillUserFloat(tauTuple().ele_hgcal_pcaSig3, "hgcElectronID:pcaSig3");
 
             const auto& gsfTrack = ele->gsfTrack();
             tauTuple().ele_gsfTrack_normalizedChi2.push_back(

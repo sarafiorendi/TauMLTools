@@ -18,8 +18,8 @@ struct Arguments {
     run::Argument<std::string> outputfile{"outputfile", "output file name"};
     run::Argument<std::string> output_entries{"output_entries", "txt output file with filenames and number of entries"};
     run::Argument<std::vector<std::string>> input_dirs{"input-dir", "input directory"};
-    run::Argument<std::string> pt_hist{"pt-hist", "pt hist setup: (number of bins, pt_min, pt_max)", "200, 0.0, 1000"};
-    run::Argument<std::string> eta_hist{"eta-hist", "eta hist setup: (number of bins, abs(eta)_min, abs(eta)_max)","4, 0.0, 2.3"};
+    run::Argument<std::string> pt_hist{"pt-hist", "pt hist setup: (number of bins, pt_min, pt_max)", "4990, 10, 5000"};
+    run::Argument<std::string> eta_hist{"eta-hist", "eta hist setup: (number of bins, abs(eta)_min, abs(eta)_max)","25, 0, 2.5"};
     run::Argument<std::string> file_name_pattern{"file-name-pattern", "regex expression to match file names",
                                                  "^.*\\.root$"};
     run::Argument<std::string> exclude_list{"exclude-list", "comma separated list of files to exclude", ""};

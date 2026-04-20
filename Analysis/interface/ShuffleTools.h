@@ -44,6 +44,9 @@ void sumBasedSplit(const std::vector<size_t>& files_entries, const size_t job_id
     step = step + (std::accumulate(files_entries.begin(), files_entries.end(), 0) % n_job);
     point_exit = std::make_pair(files_entries.size()-1, files_entries[files_entries.size()-1]-1);
   }
+  
+  std::cout << "Processing files from index " << point_entry.first
+          << " to " << point_exit.first << std::endl;
 };
 
 
@@ -115,12 +118,37 @@ struct EntryDesc {
           file_name = ifile.substr(ifile.find_last_of("/") + 1,
                                    ifile.rfind(" ")-ifile.find_last_of("/")-1);
           dir_name = ifile.substr(0,ifile.find_last_of("/"));
-          dir_name  = dir_name.substr(dir_name.find_last_of("/")+1);
+//           dir_name  = dir_name.substr(dir_name.find_last_of("/")+1);
 
-          if(!regex_match(dir_name , dir_pattern )) continue;
-          if(!regex_match(file_name, file_pattern)) continue;
+          string spectrum_dir_name = ifile;
+	  for (int i = 0; i < 2; ++i) {
+	    spectrum_dir_name = spectrum_dir_name.substr(0, spectrum_dir_name.find_last_of("/"));
+	  }
+	  spectrum_dir_name = spectrum_dir_name.substr(spectrum_dir_name.find_last_of("/") + 1);
+	  
+          std::cout << "Checking file: " << ifile << std::endl;
+	  std::cout << "nentries : " << n_entries << "\t" 
+	            << "file name : " << file_name << "\t" 
+	            << "dir_name : " << dir_name << "\t" 
+	            << "dir_pattern : " << dir_pattern << "\t" 
+	            << "spectrum_dir_name : " << spectrum_dir_name 
+	            << std::endl;	  
+	  
+          if(!regex_match(dir_name , dir_pattern )) {
+	    std::cout << "Skipping file due to dir_name mismatch." << std::endl;
+	    continue;
+          }  
+          if(!regex_match(file_name, file_pattern)) {
+            std::cout << "Skipping file due to file_name mismatch." << std::endl;
+            continue;
+          }  
 
           is_matching = true; //at least one file is found
+          std::cout << "is_matching = TRUE" << std::endl;
+
+	  std::cout << "prefix : " << prefix << " / " 
+	            << "dir_name : " << dir_name << " / " 
+	            << "file_name : " << file_name << std::endl; 
 
           file_path = prefix + "/" + dir_name + "/" + file_name;
           data_files.push_back(file_path);
@@ -129,7 +157,8 @@ struct EntryDesc {
           data_set_names_hashes.push_back(std::hash<std::string>{}(dir_name));
 
           if(!refill_spectrum){
-            spectrum_file = base_spectrum_dir + "/" + dir_name + ".root";
+            spectrum_file = base_spectrum_dir + "/" + spectrum_dir_name + ".root"; // from Pritam
+//             spectrum_file = base_spectrum_dir + "/" + dir_name + ".root";
             spectrum_files.insert(spectrum_file);
           }
         }

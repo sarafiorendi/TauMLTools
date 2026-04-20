@@ -119,7 +119,8 @@ inline std::string GetPathWithoutFileName(const std::string& file_name)
 
 inline std::string RemoveFileExtension(const std::string& file_name)
 {
-  return boost::filesystem::change_extension(file_name, "").string();
+//   return boost::filesystem::change_extension(file_name, "").string();
+  return boost::filesystem::path(file_name).replace_extension("").string();
 }
 
 inline std::string GetFileNameWithoutPath(const std::string& file_name)
