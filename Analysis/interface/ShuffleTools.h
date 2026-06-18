@@ -121,7 +121,8 @@ struct EntryDesc {
 //           dir_name  = dir_name.substr(dir_name.find_last_of("/")+1);
 
           string spectrum_dir_name = ifile;
-	  for (int i = 0; i < 2; ++i) {
+// 	  for (int i = 0; i < 2; ++i) {
+	  for (int i = 0; i < 4; ++i) {
 	    spectrum_dir_name = spectrum_dir_name.substr(0, spectrum_dir_name.find_last_of("/"));
 	  }
 	  spectrum_dir_name = spectrum_dir_name.substr(spectrum_dir_name.find_last_of("/") + 1);
@@ -146,8 +147,8 @@ struct EntryDesc {
           is_matching = true; //at least one file is found
           std::cout << "is_matching = TRUE" << std::endl;
 
-	  std::cout << "prefix : " << prefix << " / " 
-	            << "dir_name : " << dir_name << " / " 
+	  std::cout << "prefix : " << prefix << " \n " 
+	            << "dir_name : " << dir_name << " \n " 
 	            << "file_name : " << file_name << std::endl; 
 
           file_path = prefix + "/" + dir_name + "/" + file_name;
@@ -155,6 +156,7 @@ struct EntryDesc {
           files_entries.push_back(n_entries);
           data_set_names.push_back(dir_name);
           data_set_names_hashes.push_back(std::hash<std::string>{}(dir_name));
+	  std::cout << "last hash : " << data_set_names_hashes[-1] << " \n " ;
 
           if(!refill_spectrum){
             spectrum_file = base_spectrum_dir + "/" + spectrum_dir_name + ".root"; // from Pritam
@@ -232,6 +234,7 @@ struct SourceDesc {
             const std::string& file_name = file_names.at(*current_file_index);
             std::cout << "Opening: " << name << " " << file_name << std::endl;
             dataset_hash = dataset_hash_arr.at(*current_file_index);
+//             std::cout << "dataset_hash: " << dataset_hash << std::endl;
             current_tuple.reset();
             if(current_file) current_file->Close();
             current_file = root_ext::OpenRootFile(file_name);
@@ -253,11 +256,20 @@ struct SourceDesc {
       (*current_tuple)().tauType = static_cast<Int_t>(current_tau_type.value());
       (*current_tuple)().dataset_id = dataset_hash;
       (*current_tuple)().dataset_group_id = group_hash;
+//       std::cout << "259 dataset_hash: " << dataset_hash << std::endl;
+//       std::cout << "259 dataset_hash: " << group_hash << std::endl;
       return true;
     }
 
-    virtual ~SourceDesc() {};
-
+//     virtual ~SourceDesc() {};
+    virtual ~SourceDesc() {
+        current_tuple.reset();
+        if(current_file) {
+            current_file->Close();
+            current_file.reset();
+        }
+    }
+    
     virtual std::optional<ObjectType> GetObjectType(const Tau& tau) {return std::nullopt;}
 
     const Tau& GetNextTau() { return current_tuple->data(); }

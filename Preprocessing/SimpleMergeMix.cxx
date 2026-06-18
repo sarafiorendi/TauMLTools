@@ -175,34 +175,73 @@ public:
         DataSetProcessor processor(global_entry, gen, disabled_branches, true);
 
         size_t n_processed = 0;
-        std::cout << "Starting loops." <<std::endl;
-        while(processor.Step())
+
+        std::cout << "Starting loops." << std::endl;
         {
-            const auto& tau = processor.GetNextTau();
-            n_processed++;
-            (*output_tuple)() = tau;
-//             std::cout << "next is filling ntuples" <<std::endl;
-            output_tuple->Fill();
-//             std::cout << "filled ntuples" <<std::endl;
-            if(n_processed % 10000 == 0) {
-                std::cout << n_processed << " is selected" << std::endl;
+            // Scoped block: all input XRootD files closed when processor is destroyed here
+            DataSetProcessor processor(global_entry, gen, disabled_branches, true);
+            while(processor.Step())
+            {
+                const auto& tau = processor.GetNextTau();
+                n_processed++;
+                (*output_tuple)() = tau;
+                output_tuple->Fill();
+                if(n_processed % 10000 == 0)
+                    std::cout << n_processed << " is selected" << std::endl;
+                if(n_processed >= args.max_entries()) {
+                    std::cout << "Stop: number of entries exceeded max_entries" << std::endl;
+                    break;
+                }
             }
-            if(n_processed>=args.max_entries() ){
-                std::cout << "Stop: number of entries exceeded max_entries" << std::endl;
-                break;
-            }
-            // if(n_processed>0 && (n_processed % args.file_entries() == 0)) {
-            //     output_tuple->Write();
-            //     output_tuple.reset();
-            //     std::string file_name = file_name_temp + "_" + std::to_string(file_n++) + ".root";
-            //     output_file = root_ext::CreateRootFile(file_name, compression, args.compression_level());
-            //     output_tuple = std::make_shared<TauTuple>("taus", output_file.get(), false);
-            // }
-        }
+        } // <-- processor destroyed here, current_file->Close() called, XRootD connections closed
+        
         std::cout << " now writing" << std::endl;
         output_tuple->Write();
         output_tuple.reset();
+        output_file->Write("", TObject::kOverwrite);
+        output_file->Close();
+        output_file.reset();
         std::cout << "DataSet has been successfully created." << std::endl;
+
+//         std::cout << "Starting loops." <<std::endl;
+//         while(processor.Step())
+//         {
+//             const auto& tau = processor.GetNextTau();
+//             n_processed++;
+//             (*output_tuple)() = tau;
+// //             std::cout << "next is filling ntuples" <<std::endl;
+//             output_tuple->Fill();
+// //             std::cout << "filled ntuples" <<std::endl;
+//             if(n_processed % 10000 == 0) {
+//                 std::cout << n_processed << " is selected" << std::endl;
+//             }
+//             if(n_processed>=args.max_entries() ){
+//                 std::cout << "Stop: number of entries exceeded max_entries" << std::endl;
+//                 break;
+//             }
+//             // if(n_processed>0 && (n_processed % args.file_entries() == 0)) {
+//             //     output_tuple->Write();
+//             //     output_tuple.reset();
+//             //     std::string file_name = file_name_temp + "_" + std::to_string(file_n++) + ".root";
+//             //     output_file = root_ext::CreateRootFile(file_name, compression, args.compression_level());
+//             //     output_tuple = std::make_shared<TauTuple>("taus", output_file.get(), false);
+//             // }
+//         }
+//         std::cout << " now writing" << std::endl;
+//         output_tuple->Write();
+//         output_tuple.reset();           // reset tuple FIRST
+//         output_file->Write("", TObject::kOverwrite);
+//         output_file->Close();           // explicitly close BEFORE output_file goes out of scope
+//         output_file.reset();            // then release the shared_ptr
+//         std::cout << "DataSet has been successfully created." << std::endl;
+//         sleep(2);
+
+//         XrdCl::DefaultEnv::GetPostMaster()->Stop();
+
+//         std::cout << " now writing" << std::endl;
+//         output_tuple->Write();
+//         output_tuple.reset();
+//         std::cout << "DataSet has been successfully created." << std::endl;
 
     }
 

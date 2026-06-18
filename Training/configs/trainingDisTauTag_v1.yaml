@@ -4,8 +4,10 @@ Setup:
 
     n_tau                :  500 # number of candidates in one batch 
     n_threads            :  1
-    input_dir            : "/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output-v3/"
-    spectrum_to_reweight : "/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output-v3-spectrum/ShuffleMergeFlat.root"
+    input_dir            : "/eos/cms/store/user/fiorendi/displacedTaus/tauMLtools/spectrum_ntuples/overall_ntuples/"
+#     input_dir            : "/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output-v3/"
+    spectrum_to_reweight : "/eos/cms/store/user/fiorendi/displacedTaus/tauMLtools/spectrum_all_output_law/SimpleMergeMix_30April.root"
+#     spectrum_to_reweight : "/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output-v3-spectrum/ShuffleMergeFlat.root"
     dataloader_core      : "TauMLTools/Training/interface/DataLoaderDisTauTag_main.h"
     jet_types_names      : { "0":"jet", "1":"tau",  }
     output_classes       : 2 #number of elements in jet_types_names
@@ -109,12 +111,13 @@ SequenceLength:
 
 Scaling_setup:
     # --------------------------------------------------------
-    file_path: '/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output/*.root' # input files to be used for computation of scaling params
+    file_path: '/eos/cms/store/user/fiorendi/displacedTaus/tauMLtools/spectrum_all_output_law/*.root' # input files to be used for computation of scaling params
+#     file_path: '/nfs/dust/cms/user/mykytaua/softDeepTau/RecoML/DisTauTag/TauMLTools/FlatMerge-output/*.root' # input files to be used for computation of scaling params
     output_json_folder: 'output_json' # directory where json files with scaling params will be stored
     file_range: [0,50] # range of files in the sorted `file_path` to be processed, right endpoint excluded; -1 to run on all files from file_path
     tree_name: taus # TTree name in input files to be read
     log_step: 10 # will make a snapshot of scaling parameters per this number of input files
-    version: 'DisTauTag_v1' # string to be added to a json filename
+    version: 'DisTauTag_puppi_v1' # string to be added to a json filename
 
     # --------------------------------------------------------
     # aliases for selection cuts

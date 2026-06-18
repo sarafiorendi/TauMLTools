@@ -1,6 +1,8 @@
 import os
 import sys
 import ROOT
+import atexit
+atexit.unregister(ROOT.gROOT.EndOfProcessCleanups)
 
 cxx_file = sys.argv[1]
 base_path = os.path.abspath(os.environ['ANALYSIS_PATH'] + '/..')
@@ -19,4 +21,6 @@ arg_str += f'}}; static const int ARGC = {len(sys.argv[2:])};'
 if not ROOT.gInterpreter.Declare(arg_str):
     raise RuntimeError('Failed to declare arguments')
 
-ROOT.gROOT.ProcessLine('main(ARGC, ARGV);')
+ret = ROOT.gROOT.ProcessLine('main(ARGC, ARGV);')
+os._exit(int(ret))
+## ROOT.gROOT.ProcessLine('main(ARGC, ARGV);')
