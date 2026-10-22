@@ -92,10 +92,18 @@ void HistSpectrum::fillHist(const Tau& tau) {
     if(tau.tau_index >= 0 && gen_match) {
         const auto sample_type = static_cast<SampleType>(tau.sampleType);
         const TauType tau_type = analysis::GenMatchToTauType(*gen_match, sample_type);
+//         std::cout << "tau_type = " << static_cast<int>(tau_type) << std::endl;  // add this
         eta_pt_hist(tau_type).Fill(std::abs(tau.tau_eta), tau.tau_pt);
     } else {
         not_valid().Fill(1);
     }
+//     if(tau.tau_index >= 0 && gen_match) {
+//         const auto sample_type = static_cast<SampleType>(tau.sampleType);
+//         const TauType tau_type = analysis::GenMatchToTauType(*gen_match, sample_type);
+//         eta_pt_hist(tau_type).Fill(std::abs(tau.tau_eta), tau.tau_pt);
+//     } else {
+//         not_valid().Fill(1);
+//     }
 }
 
 
@@ -134,7 +142,7 @@ struct BoostedHist : public HistSpectrum {
       if(tau.boostedTau_index >= 0 && gen_match) {
           const auto sample_type = static_cast<SampleType>(tau.sampleType);
           const TauType tau_type = analysis::GenMatchToTauType(*gen_match, sample_type);
-          boostedTau_eta_pt_hist(tau_type).Fill(std::abs(tau.boostedTau_eta), tau.boostedTau_eta);
+          boostedTau_eta_pt_hist(tau_type).Fill(std::abs(tau.boostedTau_eta), tau.boostedTau_pt);
       } else {
           not_valid().Fill(1);
       }
@@ -237,6 +245,7 @@ public:
         for(const auto& file_name : input_files) {
             std::cout << "file: " << file_name << std::endl;
             auto file = root_ext::OpenRootFile(file_name);
+            std::cout << "opened input file " << std::endl;
             TauTuple input_tauTuple("taus", file.get(), true, {}, hists->getEnabledBranches());
             output_txt << file_name << " " << input_tauTuple.GetEntries() << "\n";
             for(const Tau& tau : input_tauTuple)

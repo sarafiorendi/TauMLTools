@@ -90,7 +90,8 @@ action() {
 
   export ANALYSIS_PATH="$this_dir"
   export ANALYSIS_DATA_PATH="$ANALYSIS_PATH/data"
-  export X509_USER_PROXY="$ANALYSIS_DATA_PATH/voms.proxy"
+  export X509_USER_PROXY="/afs/cern.ch/user/f/fiorendi/x509up_u58808"
+#   export X509_USER_PROXY="$ANALYSIS_DATA_PATH/voms.proxy"
 
   export PYTHONPATH="$this_dir:$PYTHONPATH"
   export LAW_HOME="$this_dir/.law"
@@ -189,7 +190,9 @@ action() {
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$TAU_ML_LIB_DIR/lib
     ##///export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH:$TAU_ML_LIB_DIR/lib
   else
-    source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_102 x86_64-centos${os_version}-gcc11-opt
+#     source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_102 x86_64-centos${os_version}-gcc11-opt
+    source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_105 x86_64-el9-gcc11-opt
+#     source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_106 x86_64-el9-gcc13-opt
     for law_location in /afs/cern.ch/user/m/mrieger/public/law_sw/setup.sh /afs/desy.de/user/r/riegerma/public/law_sw/setup.sh; do
       if [ -f $law_location ]; then
         source $law_location
