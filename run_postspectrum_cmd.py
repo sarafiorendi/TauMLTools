@@ -3,9 +3,10 @@
 import os
 import subprocess
 from pathlib import Path
+import pdb
 
 # Base directory containing the sample folders
-BASE_DIR = Path("/eos/cms/store/user/fiorendi/displacedTaus/tauMLtools/spectrum_ntuples/")
+BASE_DIR = Path("/eos/cms/store/user/fiorendi/displacedTaus/tauMLtools/spectrum_ntuples/v4/")
 OUTPUT_DIR = BASE_DIR / "overall_ntuples"
 # Folder where this script is located (where the filelists live)
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -40,6 +41,7 @@ for d in BASE_DIR.iterdir():
     # Derive filelist name from sample
     # Example: qcd_170_300 -> filelist_QCD_PT-170to300.txt
     parts = sample.split("_")
+#     pdb.set_trace()
     if len(parts) >= 3 and parts[0].lower() == "qcd":
         pt_range = f"{parts[1]}to{parts[2]}"
         filelist = SCRIPT_DIR / f"filelist_QCD_PT-{pt_range}.txt"
@@ -48,6 +50,10 @@ for d in BASE_DIR.iterdir():
         m_ctau_range = f"{parts[1]}_{parts[2]}"
         filelist = SCRIPT_DIR / f"filelist_Stau_{m_ctau_range}.txt"
         output_root_name = f"SMS-TStauStau_MStau-{parts[1]}_ctau-{parts[2]}_mLSP-1_TuneCP5_13p6TeV_madgraphMLM-pythia8.root"
+    elif len(parts) >= 2 and parts[0].lower() == "qcd":
+        pt_range = f"{parts[1]}"
+        filelist = SCRIPT_DIR / f"filelist_QCD_{pt_range}.txt"
+        output_root_name = f"QCD_{pt_range}_TuneCP5_13p6TeV_pythia8.root"
     else:
         print(f"Skipping {sample}: naming not recognized")
         continue
@@ -72,6 +78,7 @@ for d in BASE_DIR.iterdir():
         merged_output,
     ]
     subprocess.run(cmd2, check=True)
+    print ('will merge:', str(merged_output) )
     merged_files.append(str(merged_output))
 
     ## Command 3: add root files

@@ -1,3 +1,9 @@
+import setuptools
+if not hasattr(setuptools, 'extern'):
+    import packaging
+    import types
+    setuptools.extern = types.SimpleNamespace(packaging=packaging)
+
 import uproot
 import numpy as np
 
@@ -18,8 +24,12 @@ if __name__ == "__main__":
     sys.path.append(base_dir)
   __package__ = file_dir
 
-from .scaling_utils import dR, dR_signal_cone, mask_inf, mask_nan, fill_aggregators, get_quantiles
-from .scaling_utils import init_dictionaries, dump_to_json
+import pdb
+pdb.set_trace()
+from scaling_utils import dR, dR_signal_cone, mask_inf, mask_nan, fill_aggregators, get_quantiles
+from scaling_utils import init_dictionaries, dump_to_json
+# from .scaling_utils import dR, dR_signal_cone, mask_inf, mask_nan, fill_aggregators, get_quantiles
+# from .scaling_utils import init_dictionaries, dump_to_json
 
 def run_scaling(cfg, var_types, file_list=None, output_folder=None):
     with open(cfg) as f:
@@ -90,6 +100,7 @@ def run_scaling(cfg, var_types, file_list=None, output_folder=None):
                     for var_dict in features_dict[var_type]:
                         begin_var = time.time()
                         (var, (selection_cut, aliases, scaling_type, *lim_params)), = var_dict.items()
+                        print(f'---> {var} \n')
                         if scaling_type == 'linear':
                             # dict with scaling params already fully filled after init_dictionaries() call, here compute only variable's quantiles
                             if len(lim_params) == 2 and lim_params[0] <= lim_params[1]:
@@ -125,13 +136,14 @@ def run_scaling(cfg, var_types, file_list=None, output_folder=None):
                                 raise ValueError(f'Unrecognised lim_params for {var} in quantile computation')
                         elif scaling_type == 'normal':
                             for cone_type in cone_selection_dict[var_type]['cone_types']:
+                                print (cone_type, var_type) 
                                 fill_aggregators(tree, var, var_type, file_i, file_name_i, cone_type, cone_definition_dict, cone_selection_dict, inf_counter, nan_counter,
                                                  selection_cut, aliases, sums, sums2, counts, fill_scaling_params=log_scaling_params,
                                                  scaling_params=scaling_params, quantile_params=quantile_params
                                                  )
                             # del(constituent_eta_array, constituent_phi_array, var_array)
                         end_var = time.time()
-                        # print(f'---> processed {var} in {end_var - begin_var:.2f} s\n')
+                        print(f'---> processed {var} in {end_var - begin_var:.2f} s\n')
                 # del(tau_pt_array, tau_eta_array, tau_phi_array)
         gc.collect()
         # snapshot scaling params into json if log_step is reached
