@@ -612,8 +612,8 @@ private:
 //             push_back("track_pt", static_cast<float>(cand->ptTrk()));
 //             push_back("track_eta", cand->etaAtVtx());
 //             push_back("track_phi", cand->phiAtVtx());
-//             push_back("track_chi2", hasTrackDetails ? static_cast<float>(cand->bestTrack()->chi2()) : default_value);
-//             push_back("track_ndof", hasTrackDetails ? static_cast<float>(cand->bestTrack()->ndof()) : default_value);
+            push_back("track_chi2", hasTrackDetails ? static_cast<float>(cand->bestTrack()->chi2()) : default_value);
+            push_back("track_ndof", hasTrackDetails ? static_cast<float>(cand->bestTrack()->ndof()) : default_value);
 
             push_back("caloFraction", cand->caloFraction());
             push_back("hcalFraction", cand->hcalFraction());
