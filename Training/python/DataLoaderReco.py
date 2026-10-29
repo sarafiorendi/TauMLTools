@@ -63,25 +63,26 @@ class DataLoader (DataLoaderBase):
         data_files = glob.glob(f'{config["Setup"]["input_dir"]}/*.root')
         self.compile_classes(config, file_scaling, dataloader_core, data_files)
 
+        self.input_type = self.config["Setup"]["input_type"]
         # Computing additional variables: 
         self.config['input_map'] = {}
         self.config['n_features'] = {}
-        self.config['embedded_param'] = {}
+        # self.config['embedded_param'] = {}
 
         for pfCand_type in self.config["Features_all"]:
             self.config['input_map'][pfCand_type] = {}
             self.config['n_features'][pfCand_type] = \
                 len(self.config["Features_all"][pfCand_type]) - \
                 len(self.config["Features_disable"][pfCand_type])
-            if pfCand_type in self.config["EmbeddedCellObjectType"]:
-                self.config['embedded_param'][pfCand_type] = {}
+            # if pfCand_type in self.config["EmbeddedCellObjectType"]:
+            #     self.config['embedded_param'][pfCand_type] = {}
             for f_dict in self.config["Features_all"][pfCand_type]:
                 f = next(iter(f_dict))
                 if f not in self.config["Features_disable"][pfCand_type]:
                     self.config['input_map'][pfCand_type][f] = \
                         getattr(getattr(R,pfCand_type+"_Features"),f)
-                if pfCand_type in self.config["EmbeddedCellObjectType"]:
-                    self.config['embedded_param'][pfCand_type][f] = f_dict[f][-2:]
+                # if pfCand_type in self.config["EmbeddedCellObjectType"]:
+                #     self.config['embedded_param'][pfCand_type][f] = f_dict[f][-2:]
 
         self.train_files, self.val_files = \
             np.split(data_files, [int(len(data_files)*(1-self.config["SetupBaseNN"]["validation_split"]))])
@@ -118,15 +119,15 @@ class DataLoader (DataLoaderBase):
                                     self.config["Setup"]["output_classes"]),
                                     debug_area="truth")
                 uncompress_index = np.copy(np.frombuffer(data.uncompress_index.data(),
-                                                         dtype=np.int,
+                                                         dtype=int,
                                                          count=data.uncompress_index.size()))
-                if(self.config["Setup"]["to_propagate_glob"]==True):
+                if self.config["Setup"]["prop_y_glob"]:
                     # Needed to propagate global variables from DataLoader to the apply_training
-                    x_glob = GetData.getdata(data.x_glob, data.tau_i,
+                    y_global = GetData.getdata(data.y_global, data.tau_i,
                                     (self.config["Setup"]["n_tau"],
-                                     self.config['n_features']["Global"]),
+                                    len(self.config['GlobalVariables'])),
                                     debug_area="global")
-                    yield converter((tuple(x), y)), x_glob.clone().numpy(), uncompress_index[:data.tau_i], data.uncompress_size
+                    yield converter((tuple(x), y)), y_global.clone().numpy(), uncompress_index[:data.tau_i], data.uncompress_size
                 else:
                     yield converter((tuple(x), y)), uncompress_index[:data.tau_i], data.uncompress_size
                 if full_tensor==False: break
@@ -210,7 +211,7 @@ class DataLoader (DataLoaderBase):
         return _generator
 
 
-    def get_shape(self):
+    def get_shape(self, return_weights = True):
 
         input_shape, input_types = [], []
         for comp in self.config["CellObjectType"]:
@@ -223,5 +224,9 @@ class DataLoader (DataLoaderBase):
                             self.config["Setup"]["output_classes"]))
         input_types = [tuple(input_types)]
         input_types.append(tf.float32)
+        
+        if return_weights:
+            input_shape.append((None,))
+            input_types.append(tf.float32)
 
         return tuple(input_shape), tuple(input_types)

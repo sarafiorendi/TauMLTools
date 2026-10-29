@@ -136,7 +136,9 @@ if __name__ == '__main__':
     ROOT.ROOT.EnableImplicitMT(args.n_threads)
 
   input_files = ROOT.std.vector('std::string')()
-  file_list = ['/'.join([root, ff]) for root, dirs, files in os.walk(args.input) for ff in files]
+  ## original
+#   file_list = ['/'.join([root, ff]) for root, dirs, files in os.walk(args.input) for ff in files]
+  file_list = ['/'.join([args.input, ff]) for ff in os.listdir(args.input) if os.path.isfile('/'.join([args.input, ff]))]
   file_list = sorted([ff for ff in file_list if not re.match(args.regex, ff) is None])
 
   for ff in file_list:

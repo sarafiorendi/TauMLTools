@@ -2,9 +2,14 @@
 training_cfg_upd:
   Setup:
     n_tau: 250
-    dataloader_core: "TauMLTools/Training/interface/DataLoader_main.h"
+    dataloader_core: "TauMLTools/Training/interface/DataLoaderDisTauTag_main.h"
     debug: False
     include_mismatched: True
+    prop_y_glob: False      # <-- add sara, Pritam has True 
+    input_type : "ROOT"    # <-- add sara
+    get_pu_jets : False    # <-- add sara
+    take_all_taus: True    # <-- add sara
+
   SetupNN:
     n_batches: -1
     n_batches_val: -1
@@ -20,12 +25,15 @@ run_id: ???
 
 # training/scaling cfg to init DataLoader class
 path_to_training_cfg: ${path_to_mlflow}/${experiment_id}/${run_id}/artifacts/input_cfg/training_cfg.yaml
-scaling_cfg: ${path_to_mlflow}/${experiment_id}/${run_id}/artifacts/input_cfg/ShuffleMergeSpectral_trainingSamples-2_files_0_498.json
+scaling_cfg: ${path_to_mlflow}/${experiment_id}/${run_id}/artifacts/input_cfg/scaling_params_vDisTauTag_puppi_v1.json
 
 # input path and file name
 path_to_input_dir: ???
 input_filename: null # without file extension
 prediction_overwrite: True
+
+copy_remote_locally: True   # False = stream root:// directly (needs TFile::Open in the C++ loader)
+local_tmp_dir: null         # null -> $TMPDIR, else /tmp
 
 # output path and file name // will store prediction file in -> artifacts/predictions/{sample_alias}/{output_filename}.h5 
 sample_alias: ??? 

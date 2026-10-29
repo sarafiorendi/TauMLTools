@@ -84,7 +84,9 @@ public:
                 ("w_1_"+tau_name).c_str(),
                 ("w_1_"+tau_name).c_str()
             );
-            if (Setup::debug) hist_weights[tau_type]->SaveAs(("weights_"+tau_name+".root").c_str()); // It's required that all bins are filled in these histograms; save them to check incase binning is too fine and some bins are empty
+            // It's required that all bins are filled in these histograms; 
+            // save them to check incase binning is too fine and some bins are empty
+            if (Setup::debug) hist_weights[tau_type]->SaveAs(("weights_"+tau_name+".root").c_str()); 
 
             target_histogram.reset();
             input_histogram .reset();
@@ -125,7 +127,15 @@ public:
     { 
         tauTuple.reset();
         file = std::make_unique<TFile>(file_name.c_str());
-        tauTuple = std::make_unique<tau_tuple::TauTuple>(file.get(), true);
+        
+//         tauTuple = std::make_unique<tau_tuple::TauTuple>(file.get(), true);
+        static const std::set<std::string> enabled_branches = {
+            "jet_.*", "pfCand_.*", "genJet_.*", "genLepton_.*", "genParticle_.*",
+            "evt", "run", "lumi", "tauType"
+        };
+        tauTuple = std::make_unique<tau_tuple::TauTuple>(
+            file.get(), true, std::set<std::string>{}, enabled_branches);
+
         current_entry = start_file;
         end_entry = tauTuple->GetEntries();
         if(end_file!=-1) end_entry = std::min(end_file, end_entry);
@@ -305,14 +315,30 @@ public:
             if(!tau.pfCand_jetDaughter.at(idx_srt)) continue;
             
             auto getVecRef = [&](auto _fe, Float_t value){
+                if(static_cast<int>(_fe) < 0) return;   // sara / claude: check signedness before casting to size_t
+                // otherwise was causing a crash when some features are disabled
+                
                 size_t _feature_idx = static_cast<size_t>(_fe);
-                if(_feature_idx < 0) return;
+//                 if(_feature_idx < 0) return;
                 const size_t start_index =  FeaturesHelper<decltype(_fe)>::length * FeaturesHelper<decltype(_fe)>::size * tau_i;
                 const size_t index = start_index + FeaturesHelper<decltype(_fe)>::size * pf_data_index + _feature_idx;
                 data->x[FeaturesHelper<decltype(_fe)>::object_type].at(index) = 
                     Scale<typename  FeaturesHelper<decltype(_fe)>::scaler_type>(
                         _feature_idx, value, false);
             };
+
+//               'pfCand_charge', 
+//               'pfCand_puppiWeight', 
+//               'pfCand_puppiWeightNoLep', 
+//               'pfCand_track_chi2', 
+//               'pfCand_track_ndof',
+//               'pfCand_caloFraction',
+//               'pfCand_hcalFraction',
+//               'pfCand_rawCaloFraction',
+//               'pfCand_rawHcalFraction',
+//               'pfCand_deta',
+//               'pfCand_dphi'
+
 
             {   // Categorical features
                 typedef PfCandCategorical_Features Br;
@@ -323,22 +349,22 @@ public:
 
             {   // General features
                 typedef PfCand_Features Br;
-                getVecRef(Br::pfCand_valid                ,1.0);
-                getVecRef(Br::pfCand_pt                   ,tau.pfCand_pt.at(idx_srt));
-                getVecRef(Br::pfCand_eta                  ,tau.pfCand_eta.at(idx_srt));
-                getVecRef(Br::pfCand_phi                  ,tau.pfCand_phi.at(idx_srt));
-                getVecRef(Br::pfCand_mass                 ,tau.pfCand_mass.at(idx_srt));
-                getVecRef(Br::pfCand_charge               ,tau.pfCand_charge.at(idx_srt));
-                getVecRef(Br::pfCand_puppiWeight          ,tau.pfCand_puppiWeight.at(idx_srt));
-                getVecRef(Br::pfCand_puppiWeightNoLep     ,tau.pfCand_puppiWeightNoLep.at(idx_srt));
-                getVecRef(Br::pfCand_lostInnerHits        ,tau.pfCand_lostInnerHits.at(idx_srt));
-                getVecRef(Br::pfCand_nPixelHits           ,tau.pfCand_nPixelHits.at(idx_srt));
-                getVecRef(Br::pfCand_nHits                ,tau.pfCand_nHits.at(idx_srt));
-                getVecRef(Br::pfCand_hasTrackDetails      ,tau.pfCand_hasTrackDetails.at(idx_srt));
-                getVecRef(Br::pfCand_caloFraction         ,tau.pfCand_caloFraction.at(idx_srt));
-                getVecRef(Br::pfCand_hcalFraction         ,tau.pfCand_hcalFraction.at(idx_srt));
-                getVecRef(Br::pfCand_rawCaloFraction      ,tau.pfCand_rawCaloFraction.at(idx_srt));
-                getVecRef(Br::pfCand_rawHcalFraction      ,tau.pfCand_rawHcalFraction.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_valid) >= 0)            getVecRef(Br::pfCand_valid                ,1.0);
+                if(static_cast<int>(Br::pfCand_pt) >= 0)               getVecRef(Br::pfCand_pt                   ,tau.pfCand_pt.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_eta) >= 0)              getVecRef(Br::pfCand_eta                  ,tau.pfCand_eta.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_phi) >= 0)              getVecRef(Br::pfCand_phi                  ,tau.pfCand_phi.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_mass) >= 0)             getVecRef(Br::pfCand_mass                 ,tau.pfCand_mass.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_charge) >= 0)           getVecRef(Br::pfCand_charge               ,tau.pfCand_charge.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_puppiWeight) >= 0)      getVecRef(Br::pfCand_puppiWeight          ,tau.pfCand_puppiWeight.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_puppiWeightNoLep) >= 0) getVecRef(Br::pfCand_puppiWeightNoLep     ,tau.pfCand_puppiWeightNoLep.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_lostInnerHits) >= 0)    getVecRef(Br::pfCand_lostInnerHits        ,tau.pfCand_lostInnerHits.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_nPixelHits) >= 0)       getVecRef(Br::pfCand_nPixelHits           ,tau.pfCand_nPixelHits.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_nHits) >= 0)            getVecRef(Br::pfCand_nHits                ,tau.pfCand_nHits.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_hasTrackDetails) >= 0)  getVecRef(Br::pfCand_hasTrackDetails      ,tau.pfCand_hasTrackDetails.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_caloFraction) >= 0)     getVecRef(Br::pfCand_caloFraction         ,tau.pfCand_caloFraction.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_hcalFraction) >= 0)     getVecRef(Br::pfCand_hcalFraction         ,tau.pfCand_hcalFraction.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_rawCaloFraction) >= 0)  getVecRef(Br::pfCand_rawCaloFraction      ,tau.pfCand_rawCaloFraction.at(idx_srt));
+                if(static_cast<int>(Br::pfCand_rawHcalFraction) >= 0)  getVecRef(Br::pfCand_rawHcalFraction      ,tau.pfCand_rawHcalFraction.at(idx_srt));
                 
                 if( tau.pfCand_hasTrackDetails.at(idx_srt) )
                 {   
@@ -348,9 +374,9 @@ public:
                     if(std::isfinite(tau.pfCand_dz_error.at(idx_srt))) getVecRef(Br::pfCand_dz_error, tau.pfCand_dz_error.at(idx_srt));
                     if(std::isfinite(tau.pfCand_dxy_error.at(idx_srt))) getVecRef(Br::pfCand_dxy_error, tau.pfCand_dxy_error.at(idx_srt));
 
-                    getVecRef(Br::pfCand_dxy, tau.pfCand_dxy.at(idx_srt));
-                    getVecRef(Br::pfCand_track_chi2, tau.pfCand_track_chi2.at(idx_srt));
-                    getVecRef(Br::pfCand_track_ndof, tau.pfCand_track_ndof.at(idx_srt));
+                    if(static_cast<int>(Br::pfCand_dxy) >= 0) getVecRef(Br::pfCand_dxy, tau.pfCand_dxy.at(idx_srt));
+                    if(static_cast<int>(Br::pfCand_track_chi2) >= 0) getVecRef(Br::pfCand_track_chi2, tau.pfCand_track_chi2.at(idx_srt));
+                    if(static_cast<int>(Br::pfCand_track_ndof) >= 0) getVecRef(Br::pfCand_track_ndof, tau.pfCand_track_ndof.at(idx_srt));
                 }
                 
                 if(tau.jet_index>=0)
