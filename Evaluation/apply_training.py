@@ -5,6 +5,9 @@ import git
 import glob
 from tqdm import tqdm
 from shutil import rmtree
+import atexit
+import tempfile
+import subprocess
 
 import uproot
 import numpy as np
@@ -18,6 +21,40 @@ from omegaconf import DictConfig, OmegaConf
 
 sys.path.insert(0, "../Training/python")
 from common import setup_gpu
+
+def is_remote(path):
+    return str(path).startswith(('root://', 'davs://', 'https://'))
+
+def list_root_files(input_dir):
+    """List *.root files in a local directory or an XRootD directory (root://host//path)."""
+    if not is_remote(input_dir):
+        return sorted(glob.glob(f'{input_dir}/*.root'))
+    from XRootD import client
+    proto, rest = input_dir.split('://', 1)
+    host, path = rest.split('/', 1)          # path keeps its leading '/', e.g. '/store/...'
+    path = '/' + path.lstrip('/')
+    fs = client.FileSystem(f'{proto}://{host}')
+    status, listing = fs.dirlist(path)
+    if not status.ok:
+        raise RuntimeError(f'XRootD dirlist failed for {input_dir}: {status.message}')
+    return sorted(f'{proto}://{host}/{path.rstrip("/")}/{e.name}'
+                  for e in listing if e.name.endswith('.root'))
+
+def fetch_local(url, tmp_dir, verbose=True):
+    """Copy a remote (XRootD) file into tmp_dir and return the local path."""
+    dst = os.path.join(tmp_dir, os.path.basename(url))
+    if verbose: print(f'\n--> Copying {url}\n    to {dst}')
+    try:
+        subprocess.run(['xrdcp', '--force', '--nopbar', url, dst], check=True)
+    except FileNotFoundError:  # no xrdcp executable in PATH -> use python bindings
+        from XRootD import client
+        proto, rest = url.split('://', 1)
+        host = rest.split('/', 1)[0]
+        status, _ = client.FileSystem(f'{proto}://{host}').copy(url, dst, force=True)
+        if not status.ok:
+            raise RuntimeError(f'XRootD copy failed for {url}: {status.message}')
+    if verbose: print(f'    done, {os.path.getsize(dst)/1e9:.2f} GB')
+    return dst
 
 @hydra.main(config_path='configs', config_name='apply_training')
 def main(cfg: DictConfig) -> None:
@@ -33,8 +70,10 @@ def main(cfg: DictConfig) -> None:
     with open(to_absolute_path(f'{path_to_artifacts}/input_cfg/metric_names.json')) as f:
         metric_names = json.load(f)
     path_to_model = f'{path_to_artifacts}/model'
-    model = load_model(path_to_model, {name: lambda _: None for name in metric_names.keys()}) # workaround to load the model without loading metric functions
-
+#     model = load_model(path_to_model, {name: lambda _: None for name in metric_names.keys()}) # workaround to load the model without loading metric functions
+    ## test sara
+    model = load_model(path_to_model, compile=False)
+    ## end test sara
     # load baseline training cfg and update it with parsed arguments
     training_cfg = OmegaConf.load(to_absolute_path(cfg.path_to_training_cfg))
     if cfg.training_cfg_upd is not None:
@@ -55,14 +94,31 @@ def main(cfg: DictConfig) -> None:
             if cfg.verbose: print('\n--> Didn\'t find git commit hash in run artifacts, continuing with current repo state\n')
 
     # instantiate DataLoader and get generator
-    import DataLoader
+#     import DataLoader
+    import DataLoaderReco
     scaling_cfg  = to_absolute_path(cfg.scaling_cfg)
-    dataloader = DataLoader.DataLoader(training_cfg, scaling_cfg)
+    dataloader = DataLoaderReco.DataLoader(training_cfg, scaling_cfg)
+#     dataloader = DataLoader.DataLoader(training_cfg, scaling_cfg)
     gen_predict = dataloader.get_predict_generator()
-    tau_types_names = training_cfg['Setup']['tau_types_names']
+    tau_types_names = training_cfg['Setup']['jet_types_names']
 
-    pathes = glob.glob(to_absolute_path(cfg.path_to_input_dir)+'/*root') if cfg.input_filename is None \
-             else [to_absolute_path(f'{cfg.path_to_input_dir}/{cfg.input_filename}.root')]
+    # input dir can be local (/eos/..., relative) or remote (root://host//store/...)
+    in_dir = cfg.path_to_input_dir if is_remote(cfg.path_to_input_dir) else to_absolute_path(cfg.path_to_input_dir)
+    pathes = list_root_files(in_dir) if cfg.input_filename is None \
+             else [f'{in_dir.rstrip("/")}/{cfg.input_filename}.root']
+    if cfg.verbose: print(f'\n--> Found {len(pathes)} input file(s) in {in_dir}')
+    if len(pathes) == 0:
+        raise RuntimeError(f'No .root files found in {in_dir}')
+
+    # optionally copy remote files to local scratch before reading them
+    # (needed if the C++ DataLoader opens files with the TFile constructor instead of TFile::Open)
+    copy_remote = cfg.get('copy_remote_locally', True)
+    tmp_dir = None
+    if copy_remote and any(is_remote(p) for p in pathes):
+        tmp_base = cfg.get('local_tmp_dir', None) or os.environ.get('TMPDIR') or '/tmp'
+        tmp_dir = tempfile.mkdtemp(prefix='apply_training_', dir=tmp_base)
+        atexit.register(rmtree, tmp_dir, True)  # clean up even if the job crashes
+        if cfg.verbose: print(f'--> Remote inputs will be copied to {tmp_dir}')
 
     for input_file_name in pathes:
 
@@ -74,8 +130,13 @@ def main(cfg: DictConfig) -> None:
             if not cfg.prediction_overwrite:
                 continue
 
+        # path actually read: local copy for remote files (if enabled), otherwise the original path.
+        # input_file_name (the original URL/path) is kept for output naming and the filemap json.
+        read_path = fetch_local(input_file_name, tmp_dir, cfg.verbose) \
+                    if (tmp_dir is not None and is_remote(input_file_name)) else input_file_name
+
         # open input file
-        with uproot.open(input_file_name) as f:
+        with uproot.open(read_path) as f:
             n_taus = f['taus'].num_entries
             tau_indexes = f['taus'].arrays(['evt','tau_index'], library="np")
             tau_indexes = [ tau_indexes['evt'].tolist(), tau_indexes['tau_index'].tolist() ]
@@ -95,7 +156,7 @@ def main(cfg: DictConfig) -> None:
         if cfg.verbose: print(f'\n\n--> Processing file {input_file_name}, number of taus: {n_taus}\n')
         with tqdm(total=n_taus) as pbar:
 
-            for (X,y),indexes,size in gen_predict(input_file_name):
+            for (X,y),indexes,size in gen_predict(read_path):
 
                 y_pred = np.zeros((size, y.shape[1]))
                 y_target = np.zeros((size, y.shape[1]))
@@ -118,6 +179,10 @@ def main(cfg: DictConfig) -> None:
                 targets.append(y_target)
 
                 pbar.update(size)
+
+        # remove the local copy as soon as it has been read, to keep scratch usage to one file at a time
+        if read_path != input_file_name and os.path.exists(read_path):
+            os.remove(read_path)
 
         # concat and check for validity
         predictions = np.concatenate(predictions, axis=0)
@@ -170,8 +235,20 @@ def main(cfg: DictConfig) -> None:
                 mlflow.log_artifact(f'{output_filename}_input', f'predictions/{cfg.sample_alias}')
             rmtree(f'{output_filename}_input')
 
-        # log mapping between prediction file and corresponding input file
-        json_filemap_name = f'{path_to_artifacts}/predictions/{cfg.sample_alias}/pred_input_filemap.json'
+        # log mapping between prediction file and corresponding input file.
+        # filemap_suffix set (e.g. one condor job per file) -> each job writes its own
+        #   pred_input_filemap_<suffix>.json, to avoid concurrent jobs overwriting a shared json;
+        #   merge them afterwards with merge_filemaps.py
+        # input_origin set -> record that path (e.g. the root:// URL) instead of the path actually
+        #   read, which for jobs copying the input locally is a temporary scratch path
+        filemap_suffix = cfg.get('filemap_suffix', None)
+        input_origin = cfg.get('input_origin', None)
+        if input_origin is not None and len(pathes) == 1:
+            input_record = input_origin
+        else:
+            input_record = input_file_name
+        json_filemap_base = 'pred_input_filemap' if filemap_suffix is None else f'pred_input_filemap_{filemap_suffix}'
+        json_filemap_name = f'{path_to_artifacts}/predictions/{cfg.sample_alias}/{json_filemap_base}.json'
         json_filemap_exists = os.path.exists(json_filemap_name)
         json_open_mode = 'r+' if json_filemap_exists else 'w'
         with open(json_filemap_name, json_open_mode) as json_file:
@@ -179,7 +256,7 @@ def main(cfg: DictConfig) -> None:
                 filemap_data = json.load(json_file)
             else: # create dictionary to fill with data
                 filemap_data = {}
-            filemap_data[os.path.abspath(f'{path_to_artifacts}/predictions/{cfg.sample_alias}/{output_filename}.h5')] = input_file_name
+            filemap_data[os.path.abspath(f'{path_to_artifacts}/predictions/{cfg.sample_alias}/{output_filename}.h5')] = input_record
             json_file.seek(0)
             json_file.write(json.dumps(filemap_data, indent=4))
             json_file.truncate()
