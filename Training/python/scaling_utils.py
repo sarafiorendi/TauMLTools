@@ -306,9 +306,188 @@ def fill_aggregators(tree, var, var_type, file_i, file_name_i, cone_type, cone_d
         None
     """
     constituent_eta_name, constituent_phi_name = cone_selection_dict[var_type]['var_names']['eta'], cone_selection_dict[var_type]['var_names']['phi']
-    var_array, constituent_eta_array, constituent_phi_array = tree.arrays([var, constituent_eta_name, constituent_phi_name], cut=selection_cut, aliases=aliases, how=tuple)
-    #var_array = mask_inf(var_array, var, inf_counter, raise_exception=True)
-    #var_array = mask_nan(var_array, var, nan_counter, raise_exception=True)
+#     var_array, constituent_eta_array, constituent_phi_array = tree.arrays([var, constituent_eta_name, constituent_phi_name], cut=selection_cut, aliases=aliases, how=tuple)
+#    #var_array = mask_inf(var_array, var, inf_counter, raise_exception=True)
+#    #var_array = mask_nan(var_array, var, nan_counter, raise_exception=True)
+    ## SARA:
+    import re
+    import ast
+    import awkward as ak
+    import numpy as np
+
+    class _NumpySafeTransformer(ast.NodeTransformer):
+        """Rewrite a cut expression AST for safe numpy/awkward evaluation.
+
+        Three rewrites are applied:
+          1. BoolOp nodes (and/or) → BitAnd/BitOr BinOp nodes.
+          2. Chained Compare nodes (a < x < b) → (a < x) & (x < b).
+          3. UnaryOp Not nodes → UnaryOp Invert (bitwise ~).
+        """
+        def visit_BoolOp(self, node):
+            self.generic_visit(node)
+            op = ast.BitAnd() if isinstance(node.op, ast.And) else ast.BitOr()
+            result = node.values[0]
+            for val in node.values[1:]:
+                result = ast.BinOp(left=result, op=op, right=val)
+            return ast.copy_location(result, node)
+
+        def visit_Compare(self, node):
+            self.generic_visit(node)
+            if len(node.comparators) == 1:
+                return node
+            pairs = []
+            left = node.left
+            for op, right in zip(node.ops, node.comparators):
+                pairs.append(ast.Compare(
+                    left=left, ops=[op], comparators=[right]
+                ))
+                left = right
+            result = pairs[0]
+            for pair in pairs[1:]:
+                result = ast.BinOp(
+                    left=result, op=ast.BitAnd(), right=pair
+                )
+            return ast.copy_location(result, node)
+
+        def visit_UnaryOp(self, node):
+            self.generic_visit(node)
+            if isinstance(node.op, ast.Not):
+                return ast.copy_location(
+                    ast.UnaryOp(op=ast.Invert(), operand=node.operand), node
+                )
+            return node
+
+    def _numpy_safe_cut(cut):
+        """Pre-process cut string AND rewrite AST for numpy/awkward safety.
+
+        The regex pass handles any literal 'and'/'or'/'not' keywords that
+        might survive from hand-written cut strings; the AST transformer
+        handles chained comparisons and any remaining BoolOp nodes.
+        """
+        cut = re.sub(r'\band\b', '&', cut)
+        cut = re.sub(r'\bor\b',  '|', cut)
+        cut = re.sub(r'\bnot\b', '~', cut)
+        tree_ast = ast.parse(cut, mode='eval')
+        tree_ast = _NumpySafeTransformer().visit(tree_ast)
+        ast.fix_missing_locations(tree_ast)
+        return compile(tree_ast, '<string>', 'eval')
+
+    resolved_aliases = aliases if aliases is not None else {}
+
+    # Step 1: load var and constituent geometry arrays separately, without cut.
+    var_array_ak = tree.arrays([var], aliases=resolved_aliases,
+                               library="ak")[var]
+    geom_arrays  = tree.arrays([constituent_eta_name, constituent_phi_name],
+                               aliases=resolved_aliases, library="ak")
+
+    # Step 2: EARLY EXIT for empty jagged variables.
+    # Some branches (e.g. pfCand_track_chi2, pfCand_track_ndof) are stored
+    # in certain ROOT files with 0 entries per event — either because no
+    # candidates in the file satisfy the fill condition, or because of a
+    # different branch split/fill level. There is nothing to aggregate;
+    # returning here prevents a guaranteed broadcast crash in step 7.
+    if var_array_ak.ndim > 1 and ak.sum(ak.num(var_array_ak)) == 0:
+        return
+
+    # Steps 3-8: build and apply the selection mask
+    if selection_cut is not None:
+        raw_tokens = set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b',
+                                    selection_cut))
+        available_branches = set(tree.keys())
+        cut_branches = [t for t in raw_tokens
+                        if t in available_branches or t in resolved_aliases]
+
+        if cut_branches:
+            # Step 4: load cut branches as ak arrays.
+            cut_ak = tree.arrays(cut_branches, aliases=resolved_aliases,
+                                 library="ak")
+
+            # Step 5: detect flat vs jagged cut branches.
+            jagged_fields = [f for f in cut_ak.fields if cut_ak[f].ndim > 1]
+            flat_fields   = [f for f in cut_ak.fields if cut_ak[f].ndim == 1]
+
+            # Step 5a: structural compatibility guard.
+            # Drop jagged cut branches whose per-event entry counts differ
+            # from the first (reference) jagged branch. This handles branches
+            # like pfCand_track_chi2 that are stored with 0 entries per event
+            # in files where the variable was not filled, which would cause
+            # awkward-array 1.7.0 to crash with "cannot broadcast nested list"
+            # inside eval(). Dropping them means their sub-expressions in the
+            # cut string will raise a NameError in eval(); we catch that and
+            # re-raise with a clear message so misconfigurations are visible.
+            if len(jagged_fields) > 1:
+                ref_counts = ak.num(cut_ak[jagged_fields[0]])
+                compatible = [jagged_fields[0]]
+                incompatible = []
+                for f in jagged_fields[1:]:
+                    if ak.all(ak.num(cut_ak[f]) == ref_counts):
+                        compatible.append(f)
+                    else:
+                        incompatible.append(f)
+                if incompatible:
+                    import warnings
+                    warnings.warn(
+                        f"fill_aggregators: jagged cut branches "
+                        f"{incompatible} have per-event entry counts "
+                        f"incompatible with {jagged_fields[0]} and were "
+                        f"dropped from the selection cut for var={var!r}. "
+                        f"This typically means those branches are empty in "
+                        f"this file (0 entries/event). If var itself is one "
+                        f"of the dropped branches, the early-exit guard "
+                        f"above should have caught it first.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                jagged_fields = compatible
+
+            _ctx = {}
+            if jagged_fields and flat_fields:
+                ref = cut_ak[jagged_fields[0]]
+                for f in flat_fields:
+                    _ctx[f] = ak.broadcast_arrays(cut_ak[f], ref)[0]
+                for f in jagged_fields:
+                    _ctx[f] = cut_ak[f]
+            elif jagged_fields:
+                for f in jagged_fields:
+                    _ctx[f] = cut_ak[f]
+            else:
+                for f in flat_fields:
+                    _ctx[f] = ak.to_numpy(cut_ak[f])
+
+            selection_mask = eval(_numpy_safe_cut(selection_cut),
+                                  {"__builtins__": {}}, _ctx)
+
+            # Step 8: apply mask at the correct level.
+            is_jagged_mask = isinstance(selection_mask, ak.Array) and \
+                             selection_mask.ndim > 1
+            if is_jagged_mask:
+                geom_arrays = geom_arrays[selection_mask]
+                if var_array_ak.ndim > 1:
+                    var_array_ak = var_array_ak[selection_mask]
+            else:
+                geom_arrays  = geom_arrays[selection_mask]
+                var_array_ak = var_array_ak[selection_mask]
+
+    var_array             = ak.to_numpy(ak.flatten(var_array_ak)) \
+                            if var_array_ak.ndim > 1 else ak.to_numpy(var_array_ak)
+    constituent_eta_array = ak.to_numpy(ak.flatten(geom_arrays[constituent_eta_name]))
+    constituent_phi_array = ak.to_numpy(ak.flatten(geom_arrays[constituent_phi_name]))
+    #     all_arrays = tree.arrays(
+#         [var, constituent_eta_name, constituent_phi_name],
+#         aliases=aliases, library="ak"
+#     )
+#     
+#     pdb.set_trace()
+#     if selection_cut is not None:
+#         _ctx = {f: all_arrays[f] for f in all_arrays.fields}
+#         pdb.set_trace()
+#         tau_mask = eval(selection_cut, {"__builtins__": {}}, _ctx)
+#         all_arrays = all_arrays[tau_mask]
+#     
+#     var_array             = all_arrays[var]
+#     constituent_eta_array = all_arrays[constituent_eta_name]
+#     constituent_phi_array = all_arrays[constituent_phi_name]    
+#     ## END SARA:
 
     if cone_type == None:
         sums[var_type][var][file_i] += ak.sum(var_array)

@@ -1,4 +1,5 @@
 import sys
+import pdb
 
 def merge_files(filelist_path, entries_path, output_path):
     # Read filelist and entries
@@ -16,12 +17,14 @@ def merge_files(filelist_path, entries_path, output_path):
             root_file_name = parts[0].split('_')[-1].replace('.root', '')
             entries_dict[root_file_name] = parts[1]
 
+#     pdb.set_trace()
     # Process filelist and write the output
     with open(output_path, 'w') as output_file:
         for line in filelist_lines:
             root_file = line.strip()
             event_tuple = root_file.split('/')[-1].split('_')[-1].replace('.root', '')
             entry = entries_dict.get(event_tuple)  # Ignore if no match
+#             pdb.set_trace()
             if entry:  # Only write if a match is found
                 xrd_path = f"{root_file} {entry}\n"
                 output_file.write(xrd_path)

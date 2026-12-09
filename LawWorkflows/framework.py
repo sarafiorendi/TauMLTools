@@ -60,10 +60,19 @@ class HTCondorWorkflow(law.htcondor.HTCondorWorkflow):
 
   def htcondor_job_config(self, config, job_num, branches):
     report_dir = str(self.htcondor_output_directory().path)
+    # with grouped submission (newer law), job_num is a list of all job numbers in the cluster;
+    # $(ClusterId).$(ProcId) is unique per job, so only add job_num when it's a single number
+    job_tag = f'{job_num}.' if isinstance(job_num, int) else ''
     for name in ['error', 'output', 'log']:
       log_dir = os.path.join(report_dir, f'{name}s')
       os.makedirs(log_dir, exist_ok=True)
-      config.custom_content.append((name, os.path.join(log_dir, f'{name}.{job_num}.$(ClusterId).$(ProcId).txt')))
+      config.custom_content.append((name, os.path.join(log_dir, f'{name}.{job_tag}$(ClusterId).$(ProcId).txt')))
+#   def htcondor_job_config(self, config, job_num, branches):
+#     report_dir = str(self.htcondor_output_directory().path)
+#     for name in ['error', 'output', 'log']:
+#       log_dir = os.path.join(report_dir, f'{name}s')
+#       os.makedirs(log_dir, exist_ok=True)
+#       config.custom_content.append((name, os.path.join(log_dir, f'{name}.{job_num}.$(ClusterId).$(ProcId).txt')))
 
     # render_variables are rendered into all files sent with a job
     config.render_variables["analysis_path"] = os.getenv("ANALYSIS_PATH")
