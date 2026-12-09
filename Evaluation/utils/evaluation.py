@@ -7,6 +7,7 @@ from scipy import interpolate
 from statsmodels.stats.proportion import proportion_confint
 from _ctypes import PyObj_FromPtr
 import os
+import time
 import h5py
 import json
 import re
@@ -344,13 +345,29 @@ def select_curve(curve_list, **selection):
 
 def create_df(path_to_input_file, input_branches, path_to_pred_file, path_to_target_file, path_to_weights, pred_column_prefix=None, target_column_prefix=None):
     def read_branches(path_to_file, tree_name, branches):
-        if not os.path.exists(path_to_input_file):
-            raise RuntimeError(f"Specified file for inputs ({path_to_input_file}) does not exist")
+        # existence check only for local files: remote ones (root://...) are opened directly by uproot,
+        # which raises its own error if the file is missing
+        if '://' not in str(path_to_file) and not os.path.exists(path_to_file):
+            raise RuntimeError(f"Specified file for inputs ({path_to_file}) does not exist")
         if path_to_file.endswith('.root'):
-            with uproot.open(path_to_file) as f:
-                tree = f[tree_name]
-                df = tree.arrays(branches, library='pd')
-            return df
+            if '://' not in str(path_to_file): # local file
+                with uproot.open(path_to_file) as f:
+                    df = f[tree_name].arrays(branches, library='pd')
+                return df
+            # remote file: longer timeout and a few retries, since a single transient
+            # XRootD error ("Operation expired") would otherwise kill the whole evaluation
+            n_attempts, timeout = 4, 300
+            for attempt in range(1, n_attempts + 1):
+                try:
+                    with uproot.open(path_to_file, timeout=timeout) as f:
+                        df = f[tree_name].arrays(branches, library='pd')
+                    return df
+                except OSError as e:
+                    if attempt == n_attempts:
+                        raise
+                    wait = 30 * attempt
+                    print(f'[WARNING] attempt {attempt}/{n_attempts} reading {path_to_file} failed ({e}); retrying in {wait} s')
+                    time.sleep(wait)
         elif path_to_file.endswith('.h5') or path_to_file.endswith('.hdf5'):
             return pd.read_hdf(path_to_file, tree_name, columns=branches)
         raise RuntimeError("Unsupported file type.")
