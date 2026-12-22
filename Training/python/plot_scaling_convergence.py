@@ -100,15 +100,21 @@ def main(
     if len(VAR_TYPES)==1 and VAR_TYPES[0]=='-1':
         VAR_TYPES = list(normal_features.keys())
 
+    print ('full list of vars = ', VAR_TYPES)
+    print ('normal_features = ', normal_features)
+    
     # read json file names into list
     n_snapshots = len(glob(f'{path_to_snapshots}/{snapshot_prefix}_log_*.json'))
     sorted_file_names = [f'{path_to_snapshots}/{snapshot_prefix}_log_{i}.json' for i in range(n_snapshots)] # sorting in ascending order
-    sorted_file_names += [f'{path_to_snapshots}/{snapshot_prefix}.json'] # append final snapshot to the end
+#     sorted_file_names += [f'{path_to_snapshots}/{snapshot_prefix}.json'] # append final snapshot to the end
 
     for cone_type in CONE_TYPES:
+        print ('cone_type = ', cone_type)
         # read scaling params into pandas DataFrame
         df_mean_dict, df_std_dict = read_params_to_df(sorted_file_names, cone_type, normal_features)
+        
         for var_type in VAR_TYPES:
+            print ('var_type = ', var_type)
             df_mean = df_mean_dict[var_type]
             df_std = df_std_dict[var_type]
             if len(df_mean.columns)==0 and len(df_std.columns)==0:

@@ -24,8 +24,6 @@ if __name__ == "__main__":
     sys.path.append(base_dir)
   __package__ = file_dir
 
-import pdb
-pdb.set_trace()
 from scaling_utils import dR, dR_signal_cone, mask_inf, mask_nan, fill_aggregators, get_quantiles
 from scaling_utils import init_dictionaries, dump_to_json
 # from .scaling_utils import dR, dR_signal_cone, mask_inf, mask_nan, fill_aggregators, get_quantiles

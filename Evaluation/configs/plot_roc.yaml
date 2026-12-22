@@ -6,34 +6,68 @@ defaults:
 path_to_mlflow: ???
 experiment_id: ???
 discriminators: # in the format run_id -> cfg
-  ???: # DeepTau v2.1
-    name: "DeepTau (v2.1)"
-    curve_types: ['roc_curve', 'roc_wp'] 
-    plot_cfg:
-      color: grey
-      dashed: false
-      alpha: 1.
-      dots_only: false # if true, possible also to specify `marker_size` here
-      with_errors: true # plot error bars for each of `curve_types`
-  ???: # DeepTau v2.5
-    name: "DeepTau (v2.5)"
-    curve_types: ['roc_curve', 'roc_wp'] 
+  1b8f10a7272b4a73af2b8ed7b7714759: 
+    name: "DisTauTag_v2"
+    curve_types: ['roc_curve']
     plot_cfg:
       color: black
       dashed: false
       alpha: 1.
-      dots_only: false
-      with_errors: true
+      dots_only: false # if true, possible also to specify `marker_size` here
+      with_errors: false # plot error bars for each of `curve_types`
+  ## uncomment to have more sets of ROCs on the same plot
+#   e66f0ff0a544420d8d4c25b98018df75: 
+#     name: "DisTauTag_v2"
+#     curve_types: ['roc_curve']#, 'roc_wp'] 
+#     plot_cfg:
+#       color: black
+#       dashed: false
+#       alpha: 1.
+#       dots_only: false # if true, possible also to specify `marker_size` here
+#       with_errors: false # plot error bars for each of `curve_types`
+#   a5c38bc820e048549120e284687c51c3: 
+#     name: "DisTauTag_v2b"
+#     curve_types: ['roc_curve']#, 'roc_wp'] 
+#     plot_cfg:
+#       color: green
+#       dashed: false
+#       alpha: 1.
+#       dots_only: false # if true, possible also to specify `marker_size` here
+#       with_errors: false # plot error bars for each of `curve_types`
+#   5aba752a4b2c4d37ad7e1b69cb3983d6: 
+#     name: "DisTauTag_v2c"
+#     curve_types: ['roc_curve']#, 'roc_wp'] 
+#     plot_cfg:
+#       color: red
+#       dashed: false
+#       alpha: 1.
+#       dots_only: false # if true, possible also to specify `marker_size` here
+#       with_errors: false # plot error bars for each of `curve_types`
+
+
+#       with_errors: true # plot error bars for each of `curve_types`
+#   ???: # DeepTau v2.5
+#     name: "DeepTau (v2.5)"
+#     curve_types: ['roc_curve', 'roc_wp'] 
+#     plot_cfg:
+#       color: black
+#       dashed: false
+#       alpha: 1.
+#       dots_only: false
+#       with_errors: true
 reference:  # should be present in `discriminators`
-  ???: 'roc_curve'
+  1b8f10a7272b4a73af2b8ed7b7714759: 'roc_curve'
 
 # region
 period:  # \ 2018 (13 TeV) \  Phase 2 \ # for plotting only, not used in curve selection 
 vs_type: ??? # jet/e/mu/tau
 dataset_alias: ??? # sample alias asigned in yaml cfg at eval step
-pt_bin: ??? # list, e.g [20, 100], min and max
-eta_bin: ??? # list, e.g [0, 1.5], min and max (of absolute eta)
-dm_bin: ??? # list, e.g [0, 1, 2, 10, 11], all DMs to be included
+# pt_bin: ??? # list, e.g [20, 100], min and max
+# eta_bin: ??? # list, e.g [0, 1.5], min and max (of absolute eta)
+# dm_bin: ??? # list, e.g [0, 1, 2, 10, 11], all DMs to be included
+pt_bin:  [20, 1000] #[[20, 1000], [20, 50], [50, 100], [100, 1000]]
+eta_bin: [0, 2.3]          # script applies abs(tau_eta)
+dm_bin:  [0, 1, 2, 10, 11]
 
 # will log the plot to the run of the first discriminator in the "discriminators" list
 output_dir: plots # within mlflow artifacts
