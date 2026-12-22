@@ -146,6 +146,22 @@ class DataLoaderBase:
 
         _rootpath = os.path.abspath(os.path.dirname(__file__)+"/../../..")
         R.gROOT.ProcessLine(".include "+_rootpath)
+
+        ## sara
+        # force these libraries to be resident before cling JIT-compiles code that
+        # constructs their classes (TH1D/TH2D, TCanvas, TLorentzVector, TMatrixD) —
+        # works around a cling symbol-materialization bug in ROOT 6.30.x
+        R.gSystem.Load("libCore")
+        R.gSystem.Load("libRIO")      # TFile (RootExt.h::OpenRootFile — the one failing now)
+        R.gSystem.Load("libTree")     # TTree (SmartTree.h, used to build TauTuple)
+        R.gSystem.Load("libHist")     # TH1D/TH2D (histogram2d.h)
+        R.gSystem.Load("libGpad")     # TCanvas (histogram2d.h)
+        R.gSystem.Load("libPhysics")  # TLorentzVector (DataLoaderDisTauTag_main.h)
+        R.gSystem.Load("libMatrix")   # TMatrixD (RootExt.h)
+        R.gSystem.Load("libMathCore")
+        R.gSystem.Load("libboost_filesystem")
+        R.gSystem.Load("libboost_regex")
+    
         class_def = MakeTupleClass('taus', data_files[0], 'tau_tuple', 'Tau', 'TauTuple')
         R.gInterpreter.ProcessLine(class_def)
 
@@ -160,6 +176,22 @@ class DataLoaderBase:
         R.gInterpreter.Declare(config_parse.create_scaling_input(file_scaling, config, verbose=False))
         R.gInterpreter.Declare(config_parse.create_settings(config, verbose=False))
         R.gInterpreter.Declare('#include "{}"'.format(dataloader_core))
+        R.gInterpreter.Declare('''
+        template class std::shared_ptr<TH2D>;
+        template class std::shared_ptr<TH1D>;
+        template class std::unique_ptr<Data>;
+        template class std::unique_ptr<TFile>;
+        template class analysis::EnumNameMap<analysis::SampleType>;
+        template class analysis::EnumNameMap<analysis::TauType>;
+        template class analysis::EnumNameMap<analysis::JetType>;
+        template class analysis::EnumNameMap<analysis::PFParticleType>;
+        template class analysis::EnumNameMap<analysis::GenLeptonMatch>;
+        template class analysis::EnumNameMap<analysis::GenQcdMatch>;
+        template class analysis::EnumNameMap<analysis::DiscriminatorWP>;
+        template class analysis::EnumNameMap<analysis::Period>;
+
+        template class std::optional<analysis::JetType>;
+        ''')
         R.gInterpreter.Declare('#include "TauMLTools/Core/interface/exception.h"')
 
 class GetData():

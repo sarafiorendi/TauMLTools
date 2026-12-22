@@ -88,6 +88,7 @@ def create_settings(data: dict, verbose=False) -> str:
         feature_list_enabled, feature_list_disabled = [], []
         for feature_dict in content["Features_all"][key_name]:
             assert len(feature_dict) == 1 and type(feature_dict) == dict
+            print ('checking feature:', list(feature_dict)[0])
             if list(feature_dict)[0] in content["Features_disable"][key_name]:
                 feature_list_disabled.append(list(feature_dict)[0])
                 continue
@@ -180,8 +181,10 @@ def create_scaling_input(input_scaling_file: str, training_cfg_data: dict, verbo
                 var_string = []
 
                 feature_list_enabled= []
+                print ('from config, Features_all = ', content_cfg["Features_all"])
                 for feature_dict in content_cfg["Features_all"][FeatureT]:
                     assert len(feature_dict) == 1 and type(feature_dict) == dict
+                    print ('checking feature in Features_all: ', list(feature_dict)[0])
                     if list(feature_dict)[0] in content_cfg["Features_disable"][FeatureT]:
                         continue
                     feature_list_enabled.append(list(feature_dict)[0])

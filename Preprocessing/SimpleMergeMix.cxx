@@ -172,7 +172,7 @@ public:
         auto output_file = root_ext::CreateRootFile(file_name, compression, args.compression_level());
         auto output_tuple = std::make_shared<TauTuple>("taus", output_file.get(), false);
 
-        DataSetProcessor processor(global_entry, gen, disabled_branches, true);
+//         DataSetProcessor processor(global_entry, gen, disabled_branches, true);
 
         size_t n_processed = 0;
 

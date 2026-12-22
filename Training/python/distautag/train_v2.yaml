@@ -1,0 +1,16 @@
+defaults:
+  - ../../configs@_global_.training_cfg: puppi_trainingDisTauTag_v1
+  - _self_
+
+# mlflow
+path_to_mlflow: mlruns
+experiment_name: ???
+
+# setup
+scaling_cfg: ../output_json/scaling_params_vDisTauTag_puppi_v1.json  ## sara test
+gpu_cfg:
+  gpu_mem  : 8 # in Gb
+  gpu_index: 0
+
+# logs
+log_suffix: step1

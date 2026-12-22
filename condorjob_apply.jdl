@@ -13,8 +13,10 @@ Error           = log/job.err.$(Cluster)-$(Process)
 
 # Resource requests
 #RequestCpus     = 4
-RequestMemory = 5 GB
+# RequestMemory = 5 GB
 RequestDisk   = 10 GB
+RequestMemory   = 16 GB
+request_gpus      = 1
 
 #+MaxRuntime     = 86400
 
