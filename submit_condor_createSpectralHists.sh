@@ -36,7 +36,7 @@ while IFS= read -r input_dir || [ -n "$input_dir" ]; do
     file_number=$counter
   fi
 
-  condor_submit condorjob_qcd_multi.jdl \
+  condor_submit condorjob_spectral_multi.jdl \
   -append "input_dir='${input_dir}'" \
   -append "output_file='${output_file}'" \
   -append "output_entries='${output_entries}'" \

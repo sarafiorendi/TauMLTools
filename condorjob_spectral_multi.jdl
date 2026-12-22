@@ -1,0 +1,32 @@
+Universe        = vanilla
+Executable      = run_job_multi.sh
+ShouldTransferFiles = YES
+WhenToTransferOutput = ON_EXIT
+#Transfer_Input_Files = ../Core/run_cxx, ./Preprocessing/CreateSpectralHists.cxx, run_job.sh, env_setup.sh
+#Transfer_Output_Files = $(output), $(output_entries)
+
+x509userproxy = $ENV(X509_USER_PROXY)
+use_x509userproxy = True
+
+# Log, output, and error files
+Log             = log/job.log.$(Cluster)-$(Process)
+Output          = log/job.out.$(Cluster)-$(Process)
+Error           = log/job.err.$(Cluster)-$(Process)
+
+# Resource requests
+#RequestCpus     = 4
+RequestMemory = 5 GB
+#RequestDisk     = 2 GB
+
+#+MaxRuntime     = 86400
+
+# Ensure worker nodes have the required software
+#+MaxRuntime = 259200
+#Requirements    = (HAS_CVMFS_cms_cern_ch == True)
+#+JobFlavour = "workday"
++JobFlavour = "tomorrow"
+
+# Arguments will be passed via command line
+Arguments       = "$(input_dir) $(output_file) $(output_entries) $(file_number)"
+
+Queue
