@@ -1,0 +1,80 @@
+# basic imports
+defaults:
+  - discriminator: ???
+  - selection
+  - _self_
+
+# mflow run info
+path_to_mlflow: ???
+experiment_id: ???
+run_id: ???
+
+# phase space region
+vs_type: ??? # jet/e/mu
+dataset_alias: ??? # alias to reference a mixture of input_samples below, e.g. tau_DY_jet_TT
+# bins:
+#   jet_pt: [[20, 1000], [20, 50], [50, 100], [100, 1000]]
+#   jet_eta: [[-2.3, 2.3]]
+#   Lrel: [
+#           [0.0, 200.0],
+#           [0.0, 1.0],
+#           [1.0, 5.0],
+#           [5.0, 20.0],
+#           [20.0, 50.0],
+#           [50.0, 200.0]
+#         ]
+pt_bins:  [[20, 1000], [20, 50], [50, 100], [100, 1000]]
+eta_bins: [[0, 2.3]]          # script applies abs(tau_eta)
+dm_bins:  [[0, 1, 2, 10, 11]]
+
+# selection
+input_branches: [ 'tau_pt', 'tau_eta', 'tau_decayMode' , 'jet_pt', 'jet_eta'] # add here WP branches if necessary
+# input_branches: [ 'tau_pt', 'tau_eta', 'tau_decayMode' , 'tau_dz', 'jet_pt', 'jet_eta'] # add here WP branches if necessary
+# global_branches: [ 'jet_pt', 'jet_eta', 'Lxy', 'Lz', 'Lrel' ]
+cuts: "abs(jet_eta) < 2.3 and (jet_pt > 20)" 
+
+WPs_to_require: null # null to not apply WP as selection
+### example for vs. jet
+#   e: VVVLoose
+#   mu: VLoose
+
+# inputs/paths
+#input_samples: ??? # "sample_alias": [list of strings with tau types to be selected]
+input_samples: # "sample_alias": [list of strings with tau types to be selected]
+  Stau_300_100mm:   ['tau']
+#   QCD_PT-50to80:    ['jet']   
+#   QCD_PT-80to120:   ['jet']   
+#   QCD_PT-120to170:  ['jet']   
+#   QCD_PT-170to300:  ['jet']   
+#   QCD_PT-300to470:  ['jet']   
+#   QCD_PT-470to600:  ['jet']   
+#   QCD_PT-600to800:  ['jet']   
+  TTtoLNu2Q:  ['jet']   
+#   Stau_300_100mm: ['disptau', 'jet'] ### use disptau if 3 class training
+
+use_filemap: True                       # pair predictions with inputs via predictions/{sample_alias}/pred_input_filemap.json
+input_prefix: root://cmseos.fnal.gov/   # prepended only to filemap entries that are bare /store/... paths
+input_filelist: null
+path_to_input: null                     # only used when use_filemap: False (local files only)
+path_to_pred:   '${path_to_mlflow}/${experiment_id}/${run_id}/artifacts/predictions/{sample_alias}/eventTuple_*_pred.h5'
+path_to_target: '${path_to_mlflow}/${experiment_id}/${run_id}/artifacts/predictions/{sample_alias}/eventTuple_*_pred.h5'
+skip_unreadable_inputs: True
+
+max_files_per_sample:          # null = all; or one number for every sample
+#   QCD_PT-80to120:  4
+#   QCD_PT-120to170: 4
+#   QCD_PT-170to300: 4
+#   QCD_PT-300to470: 4
+#   QCD_PT-470to600: 4
+#   QCD_PT-600to800: 4
+#   QCD_PT-600to800: 4
+  
+path_to_weights_taus: null
+path_to_weights_vs_type: null
+
+
+# misc.
+roc_prune_decimal: # precision on TPR rounding 
+  e: 3
+  mu: 4
+  jet: 3
